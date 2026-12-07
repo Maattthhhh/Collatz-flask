@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="16x16" href="static/degreesofseparation.png">
     <title>Collatz</title>
 <style>
     body {
@@ -32,6 +33,56 @@
         padding: 10px;
         box-sizing: border-box;
         display: grid;
+    }
+    #johnny {
+        display: none;
+        position: fixed;
+        bottom: 80px;
+        left: 38.5%;
+        transform: translateX(-50%);
+        width: max-content;
+        max-width: 90vw;
+        
+        background: rgba(20, 20, 20, 0.9);
+        border: 1px solid #444;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 6px;
+        font-family: sans-serif;
+        z-index: 1000;
+    }
+    .legend-header {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        margin-bottom: 8px;
+    }
+    #johnny h2 {
+        margin: 0;
+        font-size: 18px;
+    }
+    #joestar {
+        margin: 0;
+        font-size: 13px;
+        color: #bbbbbb;
+    }
+    #legend-items {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 14px;
+        font-size: 15px;
+    }
+    .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    }
+    .color-box {
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
     }
     #barcode,
     #barcode-message {
@@ -67,7 +118,7 @@
         transform: translateX(50%);
         background-color: #3498DB;
         color: white;
-        font-size: 20px;
+        font-size: 16px;
         cursor: pointer;
         padding: 10px 40px;
         border: solid transparent;
@@ -121,7 +172,7 @@
     }
     #lothar {
         position: fixed;
-        bottom: 20px;
+        bottom: 35px;
         right: 95px;
         width: 400px;
         max-height: 250px;
@@ -135,23 +186,120 @@
         z-index: 1000;
         display: block;
     }
+    #konnichiwa {
+        background-image: var(--bg-image);
+        background-size: cover;
+        background-repeat: no-repeat;
+        background-position: center;
+        min-height: 100vh; /* Ensures the body fills the whole screen height */
+    }
+    .leaderboard-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .leaderboard-header h2 {
+        margin: 0;
+    }
+    .leaderboard-header button {
+        background: none;
+        border: none;
+        font-size: 16px;
+        cursor: pointer;
+        padding: 0;
+        order: 1;
+    }
+    .header-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+    .header-row h2 {
+        margin: 0;
+    }
+.barcode-wrapper {
+    position: absolute;
+    left: 25%;
+    top: 0;
+}
+
+/* Override the old absolute positioning on barcode-container */
+.barcode-container {
+    position: relative;
+    left: 0;
+    top: 0;
+}
+
+/* Style the dropdown to match your dark theme */
+#view-selector {
+    margin-bottom: 8px;
+    background: #1e1e1e;
+    color: white;
+    border: 1px solid #444;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-family: Arial, sans-serif;
+    cursor: pointer;
+}
+
+/* Mosaic mode overrides */
+#barcode.mosaic-mode {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    align-content: flex-start;
+    gap: 4px;
+    overflow-y: auto; /* Lets you scroll if a sequence has 300+ tiles */
+}
+.mosaic-tile {
+    width: 14px;  /* Matches your exact .color-box legend width */
+    height: 14px; /* Matches your exact .color-box legend height */
+    border-radius: 3px;
+    border: 1px solid rgba(255, 255, 255, 0.3); /* Matches legend border */
+    box-sizing: border-box;
+}
+#trackingiss{
+    position: fixed;
+    bottom: 5px;
+    right: 100px;
+    font-size: 12px;
+}
 </style>
 </head>
-<body>
+<body id="konnichiwa">
 <div class="container">
     <div>
         <p id="randomizer"></p>
         <ul id="collatzList"></ul>
      </div>
-    <div class="barcode-container">
-        <div id="barcode-message">
-            Click START to generate a random number from 1 to 1,000,000.
+    <div class="barcode-wrapper">
+        <select id="view-selector" onchange="renderVisualization()">
+            <option value="barcode">Bar Graph</option>
+            <option value="mosaic">Mosaic</option>
+        </select>
+
+        <div class="barcode-container">
+            <div id="barcode-message">
+                Click START to generate a random number from 1 to 1,000,000.
+            </div>
+            <div id="visualization">
+                <div id="barcode"></div>
+            </div>
         </div>
-        <div id="barcode"></div>
     </div>
+<div id="johnny">
+  <div class="legend-header">
+    <h2>Legend</h2>
+    <p id="joestar">(each color corresponds to an iteration's last digit)</p>
+  </div>
+  <div id="legend-items"></div>
+</div>
 </div>
 <div id="topscore">
-    <h2>Leaderboard</h2>
+    <div class="header-row">
+        <h2>Leaderboard</h2>
+        <button id="tothetop" onclick="toggleLeaderboard()">→</button>
+    </div>
+    <p id="leaderboard-type">(by iterations)</p>
     <ol id="leaderboard"></ol>
 </div>
 <button onclick="main()" id="vastolorde">Start</button>
@@ -162,76 +310,90 @@
     <ul>If \(n\) is odd, multiply it by 3 and add 1 (\(3n + 1\)).</ul>
     <p>Repeat this process continuously with each new result. The <b>Collatz conjecture</b> states that no matter which positive integer you start with, the sequence <b>will always eventually reach 1.</b></p>
 </div>
-<script>    
+<p id="trackingiss"><a href="https://maattthhhh.github.io/Tracking-ISS/tracking_iss.html">Next Project (Tracking ISS)</p></a>
+<script>
+var currentData = null;
+var colors = {
+    0: "#ff4444",
+    1: "#ff9933",
+    2: "#ffee33",
+    3: "#66dd66",
+    4: "#33dddd",
+    5: "#4488ff",
+    6: "#9955ff",
+    7: "#ff55cc",
+    8: "#ffffff",
+    9: "#888888"
+};
 async function main() {
-
-    var response = await fetch('/play', {
-        method: 'POST'
-    });
-
-    var data = await response.json();
-
-    var sequence = data.sequence;
+    var response = await fetch('/play', { method: 'POST' });
+    currentData = await response.json();
 
     var collatzList = document.getElementById("collatzList");
-    var barcode = document.getElementById("barcode");
-
-    // Clear previous results
     collatzList.innerHTML = "";
-    barcode.innerHTML = "";
+    document.getElementById("legend-items").innerHTML = "";
     document.getElementById("barcode-message").style.display = "none";
-    document.getElementById("barcode").style.display = "flex";
-
+    document.getElementById("johnny").style.display = "block";
+    
     document.getElementById('randomizer').textContent =
-        "The Collatz conjecture of " +
-        data.starting_number + " is: ";
+        "The Collatz conjecture of " + currentData.starting_number + " is: ";
+    document.getElementById("konnichiwa").style.backgroundImage = 
+        `url('/static/images/collatz_${currentData.starting_number}.png')`;
 
-    // Display sequence
-    sequence.forEach(function(number) {
-
+    // Display sequence list
+    currentData.sequence.forEach(function(number) {
         var listItem = document.createElement("li");
         listItem.textContent = number;
-
         collatzList.appendChild(listItem);
-
     });
 
-    // Your original color dictionary
-    var colors = {
-        0: "#ff4444",
-        1: "#ff9933",
-        2: "#ffee33",
-        3: "#66dd66",
-        4: "#33dddd",
-        5: "#4488ff",
-        6: "#9955ff",
-        7: "#ff55cc",
-        8: "#ffffff",
-        9: "#888888"
-    };
+    // Populate legend
+    const johnny = document.getElementById("legend-items");
+    for (const [number, hex] of Object.entries(colors)) {
+        johnny.innerHTML += `
+            <div class="legend-item">
+                <span class="color-box" style="background-color: ${hex};"></span>
+                <span>${number}</span>
+            </div>
+        `;
+    }
 
-    // Generate barcode
-    var maxValue = data.max_value;
-
-    sequence.forEach(function(number) {
-
-        var bar = document.createElement("div");
-        bar.className = "bar";
-
-        var height = (number / maxValue) * 100;
-
-        bar.style.height = height + "%";
-        bar.style.backgroundColor = colors[number % 10];
-
-        bar.title = number;
-
-        barcode.appendChild(bar);
-
-    });
-
+    renderVisualization();
     await loadLeaderboard();
-
 }
+
+function renderVisualization() {
+    if (!currentData) return; // Do nothing if Start hasn't been clicked yet
+
+    var barcode = document.getElementById("barcode");
+    var mode = document.getElementById("view-selector").value;
+    
+    barcode.innerHTML = "";
+    barcode.style.display = "flex";
+
+    if (mode === "mosaic") {
+        barcode.classList.add("mosaic-mode");
+        currentData.sequence.forEach(function(number) {
+            var tile = document.createElement("div");
+            tile.className = "mosaic-tile";
+            tile.style.backgroundColor = colors[number % 10];
+            tile.title = number;
+            barcode.appendChild(tile);
+        });
+    } else {
+        barcode.classList.remove("mosaic-mode");
+        var maxValue = currentData.max_value;
+        currentData.sequence.forEach(function(number) {
+            var bar = document.createElement("div");
+            bar.className = "bar";
+            bar.style.height = ((number / maxValue) * 100) + "%";
+            bar.style.backgroundColor = colors[number % 10];
+            bar.title = number;
+            barcode.appendChild(bar);
+        });
+    }
+}
+var showMaxValue = false;
 async function loadLeaderboard() {
 
     var response = await fetch('/leaderboard');
@@ -240,21 +402,42 @@ async function loadLeaderboard() {
     var leaderboard = document.getElementById("leaderboard");
 
     leaderboard.innerHTML = "";
-
-    data.leaderboard.forEach(function(record) {
-
-        var item = document.createElement("li");
-
-        item.textContent =
-            record.starting_number +
-            " — " + record.iterations + " iterations";
-
-        leaderboard.appendChild(item);
-
+    var records = [...data.leaderboard];
+    records.sort(function(a, b) {
+        return showMaxValue
+            ? b.max_value - a.max_value
+            : b.iterations - a.iterations;
     });
-
+    records.forEach(function(record) {
+        var item = document.createElement("li");
+        item.textContent = showMaxValue
+           ? record.starting_number + " — " + record.max_value + " max value"
+           : record.starting_number + " — " + record.iterations + " iterations";
+        leaderboard.appendChild(item);
+    });
 }
-loadLeaderboard();
+function toggleLeaderboard() {
+
+    var button = document.getElementById('tothetop');
+    var heading = document.querySelector('#topscore h2');
+    var type = document.getElementById('leaderboard-type');
+
+    showMaxValue = !showMaxValue;
+
+    if (showMaxValue) {
+        button.textContent = "←";
+        button.style.order = "-1";
+        heading.textContent = "Leaderboard";
+        type.textContent = "(by max value)";
+    } else {
+        button.textContent = "→";
+        button.style.order = "1";
+        heading.textContent = "Leaderboard";
+        type.textContent = "(by iterations)";
+    }
+
+    loadLeaderboard();
+}
 </script>
 </body>
 </html>
